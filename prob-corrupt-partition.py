@@ -1,5 +1,6 @@
 import argparse
 import math
+from pathlib import Path
 import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib
@@ -67,8 +68,10 @@ def plot(
 
     fig.suptitle(title)
     fig.tight_layout()
+    plots_dir = Path("plots")
+    plots_dir.mkdir(exist_ok=True)
     suffix = "_log" if logy else ""
-    fig.savefig(f"{prob.__name__}{suffix}.png", dpi=150)
+    fig.savefig(plots_dir / f"{prob.__name__}{suffix}.png", dpi=150)
     plt.show()
 
 

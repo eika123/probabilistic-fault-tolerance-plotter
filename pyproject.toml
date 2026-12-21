@@ -1,7 +1,7 @@
 [project]
-name = "scratchpad"
+name = "probabilistic-fault-tolerance-plotter"
 version = "0.1.0"
-description = "Add your description here"
+description = "Plotter and calculator for visualizing the ratio of faulty nodes across partitions"
 readme = "README.md"
 authors = [
     { name = "Eindride Ilmari Kjersheim", email = "eindride.kjersheim@gmail.com" }
@@ -12,10 +12,3 @@ dependencies = [
     "matplotlib>=3.11.2",
     "numpy>=2.5.5",
 ]
-
-[project.scripts]
-scratchpad = "scratchpad:main"
-
-[build-system]
-requires = ["uv_build>=0.12.20,<0.13.0"]
-build-backend = "uv_build"
