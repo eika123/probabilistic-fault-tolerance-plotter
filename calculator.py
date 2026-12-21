@@ -4,7 +4,7 @@ from distributions import P_majority_correct
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
-        description="Compute and plot Byzantine partition corruption probabilities."
+        description="Compute and plot faulty partition probabilities."
     )
     parser.add_argument(
         "-f",
