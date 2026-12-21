@@ -1,3 +1,4 @@
+import argparse
 import math
 import numpy as np
 import matplotlib.pyplot as plt
@@ -6,45 +7,23 @@ import matplotlib
 matplotlib.use("TkAgg")  # eller "TkAgg"
 plt.style.use("ggplot")
 
-
-def P_at_least_one_correct(f:float, k:float, r:float) -> float:
-    r"""P(at least one correct per partition) = $(1 - f^r)^k$"""
-    return (1 - f**r) ** k
-
-def P_all_faulty_in_at_least_one_partition(f: float, k:float, r:float) -> float:
-    r"""P(all faulty in at least one partition)"""
-    return 1 - P_at_least_one_correct(f, k, r)
-
-def P_majority_correct(f:float, k:float, r:float) -> float:
-    r"""P(majority correct per partition) = $P(\mathrm{Bin}(r, f) < r/2)^k$"""
-    max_faulty = (r - 1) // 2
-    p_partition = sum(
-        math.comb(r, i) * (f**i) * ((1 - f) ** (r - i))
-        for i in range(max_faulty + 1)
-    )
-    return p_partition**k
-
-def P_majority_faulty_in_at_least_one_partition(f: float, k:float, r:float) -> float:
-    r"""1 - P(majority correct per partition) = $1 - P(\mathrm{Bin}(r, f)$"""
-    return 1 - P_majority_correct(f, k, r)
-
-# Parameters
-f = 0.2 # probability of a randomly selected node being faulty
-k = 4   # number of partitions
-r = 20   # number of replicas per partition
+from distributions import (
+    P_all_faulty_in_at_least_one_partition,
+    P_at_least_one_correct,
+    P_majority_correct,
+    P_majority_faulty_in_at_least_one_partition,
+)
 
 
-print(f"r={r} replicas in each partition, with k={k} partitions total.")
-print(f"P(all faulty nodes in a given partition) = f**r = {f**r}")
-print(f"P(at least one correct replica in a given partition) = (1 - f**r) = {(1 - f**r)}")
-print("   P(at least one correct replica in each partition)")
-print(" = (1 - f**r)**k")
-print(f" = {(1 - f**r)**k}")
-print()
-print(f"{P_majority_correct.__doc__} = {P_majority_correct(f, k, r)}")
-
-
-def plot(prob: callable[[float, float, float], float], kmin:int, kmax: int, rmin:int, rmax: int, rstep=1, logy: bool = False):
+def plot(
+    prob: callable[[float, float, float], float],
+    kmin: int,
+    kmax: int,
+    rmin: int,
+    rmax: int,
+    rstep=1,
+    logy: bool = False,
+):
     f_vals = np.linspace(0.01, 0.3, 300)
     k_vals = np.arange(kmin, kmax + 1)
     r_vals = np.arange(rmin, rmax + 1, rstep)
@@ -54,7 +33,12 @@ def plot(prob: callable[[float, float, float], float], kmin:int, kmax: int, rmin
     nrows = math.ceil(n / ncols)
 
     fig, axes = plt.subplots(
-        nrows, ncols, figsize=(5 * ncols, 3.5 * nrows), sharex=True, sharey=True, squeeze=False
+        nrows,
+        ncols,
+        figsize=(5 * ncols, 3.5 * nrows),
+        sharex=True,
+        sharey=True,
+        squeeze=False,
     )
 
     for ax, k_val in zip(axes.flat, k_vals):
@@ -87,7 +71,53 @@ def plot(prob: callable[[float, float, float], float], kmin:int, kmax: int, rmin
     fig.savefig(f"{prob.__name__}{suffix}.png", dpi=150)
     plt.show()
 
-plot(P_at_least_one_correct, kmin=2, kmax=5, rmin=2, rmax=7)
-plot(P_all_faulty_in_at_least_one_partition, kmin=2, kmax=5, rmin=2, rmax=7)
-plot(P_majority_correct, kmin=2, kmax=5, rmin=10, rmax=20, rstep=2)
-plot(P_majority_faulty_in_at_least_one_partition, kmin=2, kmax=5, rmin=10, rmax=20, rstep=2)
+
+if __name__ == "__main__":
+    plots = {
+        "one": (P_at_least_one_correct, "rmin", "rmax", None),
+        "af": (P_all_faulty_in_at_least_one_partition, "rmin", "rmax", None),
+        "maj": (P_majority_correct, "maj_rmin", "maj_rmax", "maj_rstep"),
+        "mf": (P_majority_faulty_in_at_least_one_partition, "maj_rmin", "maj_rmax", "maj_rstep"),
+    }
+
+    parser = argparse.ArgumentParser(
+        description="Plot faulty partition probabilities.",
+        formatter_class=argparse.RawTextHelpFormatter,
+    )
+    parser.add_argument(
+        "-p",
+        "--plot",
+        choices=["all", *plots.keys()],
+        default="all",
+        help=(
+            "Which plot to generate (default: %(default)s):\n"
+            "  all  - all four plots\n"
+            "  one  - P(at least one correct per partition)\n"
+            "  af   - P(all faulty in at least one partition)\n"
+            "  maj  - P(majority correct per partition)\n"
+            "  mf   - P(majority faulty in at least one partition)"
+        ),
+    )
+    parser.add_argument("--kmin", type=int, default=2, help="Minimum partitions k (default: %(default)s)")
+    parser.add_argument("--kmax", type=int, default=5, help="Maximum partitions k (default: %(default)s)")
+    parser.add_argument("--rmin", type=int, default=2, help="Minimum replicas r for all-faulty plots (default: %(default)s)")
+    parser.add_argument("--rmax", type=int, default=7, help="Maximum replicas r for all-faulty plots (default: %(default)s)")
+    parser.add_argument("--maj-rmin", type=int, default=10, help="Minimum replicas r for majority plots (default: %(default)s)")
+    parser.add_argument("--maj-rmax", type=int, default=20, help="Maximum replicas r for majority plots (default: %(default)s)")
+    parser.add_argument("--maj-rstep", type=int, default=2, help="Step size for r in majority plots (default: %(default)s)")
+    parser.add_argument("--logy", action="store_true", help="Use logarithmic y-axis")
+    args = parser.parse_args()
+
+    selected = list(plots.keys()) if args.plot == "all" else [args.plot]
+    for key in selected:
+        fn, rmin_attr, rmax_attr, rstep_attr = plots[key]
+        rstep = getattr(args, rstep_attr) if rstep_attr else 1
+        plot(
+            fn,
+            kmin=args.kmin,
+            kmax=args.kmax,
+            rmin=getattr(args, rmin_attr),
+            rmax=getattr(args, rmax_attr),
+            rstep=rstep,
+            logy=args.logy,
+        )
